@@ -182,7 +182,7 @@ test.describe('application page request form', () => {
     }
   });
 
-  test('canonicalizes supported YouTube and Twitch URL formats', async () => {
+  test('canonicalizes supported YouTube, Twitch, and Kick URL formats', async () => {
     const canonicalizeVideoUrl = readCanonicalizeVideoUrl();
     const cases = [
       ['https://www.youtube.com/watch?v=SE5DyYk1yuk', 'https://www.youtube.com/watch?v=SE5DyYk1yuk', 'youtube'],
@@ -205,7 +205,10 @@ test.describe('application page request form', () => {
       ['https://www.twitch.tv/somechannel/video/123456789', 'https://www.twitch.tv/videos/123456789', 'twitch'],
       ['https://player.twitch.tv/?video=123456789&parent=example.com', 'https://www.twitch.tv/videos/123456789', 'twitch'],
       ['https://player.twitch.tv/?video=v123456789', 'https://www.twitch.tv/videos/123456789', 'twitch'],
-      ['https://www.twitch.tv/somechannel/schedule?vodID=123456789', 'https://www.twitch.tv/videos/123456789', 'twitch']
+      ['https://www.twitch.tv/somechannel/schedule?vodID=123456789', 'https://www.twitch.tv/videos/123456789', 'twitch'],
+      ['https://kick.com/somechannel/videos/550e8400-e29b-41d4-a716-446655440000?t=5m10s', 'https://kick.com/somechannel/videos/550e8400-e29b-41d4-a716-446655440000', 'kick'],
+      ['https://www.kick.com/some-channel/videos/550E8400-E29B-41D4-A716-446655440000?utm_source=share', 'https://kick.com/some-channel/videos/550e8400-e29b-41d4-a716-446655440000', 'kick'],
+      ['https://kick.com/some_channel/videos/123456789', 'https://kick.com/some_channel/videos/123456789', 'kick']
     ];
 
     for (const [rawUrl, canonicalUrl, platform] of cases) {
@@ -221,6 +224,7 @@ test.describe('application page request form', () => {
     const canonicalizeVideoUrl = readCanonicalizeVideoUrl();
     const youtubeError = translations.en['application.error.youtubeUrl'];
     const twitchError = translations.en['application.error.twitchUrl'];
+    const kickError = translations.en['application.error.kickUrl'];
     const unsupportedError = translations.en['application.error.unsupportedVideoUrl'];
 
     expect(canonicalizeVideoUrl('https://www.youtube.com/playlist?list=PLx')).toEqual({
@@ -247,6 +251,21 @@ test.describe('application page request form', () => {
       ok: false,
       error: twitchError,
       platform: 'twitch'
+    });
+    expect(canonicalizeVideoUrl('https://kick.com/somechannel')).toEqual({
+      ok: false,
+      error: kickError,
+      platform: 'kick'
+    });
+    expect(canonicalizeVideoUrl('https://kick.com/somechannel/clips/550e8400-e29b-41d4-a716-446655440000')).toEqual({
+      ok: false,
+      error: kickError,
+      platform: 'kick'
+    });
+    expect(canonicalizeVideoUrl('https://kick.com/somechannel/videos/not-a-vod')).toEqual({
+      ok: false,
+      error: kickError,
+      platform: 'kick'
     });
     expect(canonicalizeVideoUrl('https://example.com/watch?v=SE5DyYk1yuk')).toEqual({
       ok: false,
@@ -304,7 +323,7 @@ test.describe('application page request form', () => {
     expect(getInputsFromRequest(requests[0]).user_inputs.video_path).toBe('https://www.twitch.tv/videos/123456789');
   });
 
-  test('blocks unsupported YouTube and Twitch URLs before submit', async ({ page }) => {
+  test('blocks unsupported YouTube, Twitch, and Kick URLs before submit', async ({ page }) => {
     const requests = await mockTimecodesEndpoint(page, (route) => fulfillJson(route, 200, { ok: true }));
 
     await openApplicationPage(page);
@@ -327,6 +346,15 @@ test.describe('application page request form', () => {
     await expect(page.locator('#video-path')).toHaveJSProperty(
       'validationMessage',
       translations.ru['application.error.twitchUrl']
+    );
+
+    await page.locator('#video-path').fill('https://kick.com/somechannel');
+    await clickSubmit(page);
+
+    expect(requests).toHaveLength(0);
+    await expect(page.locator('#video-path')).toHaveJSProperty(
+      'validationMessage',
+      translations.ru['application.error.kickUrl']
     );
   });
 
@@ -352,7 +380,7 @@ test.describe('application page request form', () => {
 
     await expect(page).toHaveTitle('Обработать моё видео с CUTTO');
     await expect(page.locator('.application-hero h1')).toHaveText('Обработать моё видео с CUTTO');
-    await expect(page.locator('label[for="video-path"] span')).toHaveText('YouTube или Twitch видео');
+    await expect(page.locator('label[for="video-path"] span')).toHaveText('YouTube, Twitch или Kick VOD');
     await expect(page.locator('label[for="author-photo-link-1"] span')).toHaveText('Фото авторов (необязательно)');
     await expect(page.locator('#author-photos-help')).toHaveText('Один автор — одна папка на Google Drive с включённым доступом на просмотр. пример');
     await expect(page.locator('#author-photos-help .request-field-example-link')).toHaveAttribute('href', authorPhotosExampleUrl);
@@ -442,7 +470,7 @@ test.describe('application page request form', () => {
 
     await expect(page).toHaveTitle('Process my video with CUTTO');
     await expect(page.locator('.application-hero h1')).toHaveText('Process my video with CUTTO');
-    await expect(page.locator('label[for="video-path"] span')).toHaveText('YouTube or Twitch video link');
+    await expect(page.locator('label[for="video-path"] span')).toHaveText('YouTube, Twitch, or Kick VOD link');
     await expect(page.locator('label[for="author-photo-link-1"] span')).toHaveText('Photos of authors (optional)');
     await expect(page.locator('#author-photos-help')).toHaveText('Paste one Google Drive folder link per author. Each link must be shared to view. example');
     await expect(page.locator('[data-author-photo-add]')).toHaveAttribute('aria-label', 'Add author photo link');

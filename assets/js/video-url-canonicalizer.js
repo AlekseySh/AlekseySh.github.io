@@ -3,19 +3,24 @@
 
     var VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
     var VOD_ID_RE = /^\d+$/;
+    var KICK_CHANNEL_RE = /^[A-Za-z0-9_-]+$/;
+    var KICK_VOD_ID_RE = /^[0-9a-f][0-9a-f-]*[0-9a-f]$/i;
     var YOUTUBE_CANONICAL_BASE = 'https://www.youtube.com/watch?v=';
     var TWITCH_CANONICAL_BASE = 'https://www.twitch.tv/videos/';
+    var KICK_CANONICAL_BASE = 'https://kick.com/';
 
     var ERROR_KEYS = {
         youtube: 'application.error.youtubeUrl',
         twitch: 'application.error.twitchUrl',
+        kick: 'application.error.kickUrl',
         unsupported: 'application.error.unsupportedVideoUrl'
     };
 
     var FALLBACK_MESSAGES = {
         youtube: 'Please paste a YouTube link to a specific video. Playlists, channels, clips, and search pages are not supported.',
         twitch: 'Please paste a Twitch link to a specific VOD. Live channels, clips, collections, and video lists are not supported.',
-        unsupported: 'Please paste a supported YouTube or Twitch video link.'
+        kick: 'Please paste a Kick link to a specific VOD. Live channels, clips, and profile pages are not supported.',
+        unsupported: 'Please paste a supported YouTube, Twitch, or Kick video link.'
     };
 
     var YOUTUBE_QUERY_HOSTS = ['www.youtube.com', 'm.youtube.com', 'music.youtube.com'];
@@ -40,7 +45,7 @@
             error: getMessage(platform)
         };
 
-        if (platform === 'youtube' || platform === 'twitch') {
+        if (platform === 'youtube' || platform === 'twitch' || platform === 'kick') {
             result.platform = platform;
         }
 
@@ -74,6 +79,11 @@
     function isTwitchLikeHost(host) {
         return host === 'twitch.tv'
             || host.slice(-10) === '.twitch.tv';
+    }
+
+    function isKickLikeHost(host) {
+        return host === 'kick.com'
+            || host.slice(-9) === '.kick.com';
     }
 
     function getSingleYouTubeQueryId(params) {
@@ -198,6 +208,25 @@
         return okResult('twitch', TWITCH_CANONICAL_BASE + id);
     }
 
+    function canonicalizeKick(url) {
+        var host = url.hostname.toLowerCase();
+        var segments = getPathSegments(url);
+        var channel;
+        var id;
+
+        if (url.protocol !== 'https:') return errorResult('kick');
+        if (host !== 'kick.com' && host !== 'www.kick.com') return errorResult('kick');
+        if (segments.length !== 3 || segments[1] !== 'videos') return errorResult('kick');
+
+        channel = segments[0];
+        id = segments[2];
+
+        if (!KICK_CHANNEL_RE.test(channel)) return errorResult('kick');
+        if (!KICK_VOD_ID_RE.test(id)) return errorResult('kick');
+
+        return okResult('kick', KICK_CANONICAL_BASE + channel.toLowerCase() + '/videos/' + id.toLowerCase());
+    }
+
     function canonicalizeVideoUrl(rawUrl) {
         var text = String(rawUrl || '').trim();
         var url;
@@ -211,6 +240,7 @@
         var host = url.hostname.toLowerCase();
         if (isYouTubeLikeHost(host)) return canonicalizeYouTube(url);
         if (isTwitchLikeHost(host)) return canonicalizeTwitch(url);
+        if (isKickLikeHost(host)) return canonicalizeKick(url);
         return errorResult('unsupported');
     }
 

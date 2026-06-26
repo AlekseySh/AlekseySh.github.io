@@ -106,7 +106,8 @@ window.__translations['ru'] = {
     "application.error.register": "Не удалось зарегистрировать запрос. Попробуйте еще раз.",
     "application.error.youtubeUrl": "Вставьте ссылку YouTube на конкретное видео. Плейлисты, каналы, клипы и страницы поиска не поддерживаются.",
     "application.error.twitchUrl": "Вставьте ссылку Twitch на конкретный VOD. Прямые эфиры, клипы, коллекции и списки видео не поддерживаются.",
-    "application.error.unsupportedVideoUrl": "Вставьте поддерживаемую ссылку на видео YouTube или Twitch.",
+    "application.error.kickUrl": "Вставьте ссылку Kick на конкретный VOD. Прямые эфиры, клипы и страницы профилей не поддерживаются.",
+    "application.error.unsupportedVideoUrl": "Вставьте поддерживаемую ссылку на видео YouTube, Twitch или Kick.",
 
     "howItWorks.heading": "Как это работает?",
     "examples.heading": "Примеры",

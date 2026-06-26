@@ -106,7 +106,8 @@ window.__translations['en'] = {
     "application.error.register": "Failed to register request. Please try again.",
     "application.error.youtubeUrl": "Please paste a YouTube link to a specific video. Playlists, channels, clips, and search pages are not supported.",
     "application.error.twitchUrl": "Please paste a Twitch link to a specific VOD. Live channels, clips, collections, and video lists are not supported.",
-    "application.error.unsupportedVideoUrl": "Please paste a supported YouTube or Twitch video link.",
+    "application.error.kickUrl": "Please paste a Kick link to a specific VOD. Live channels, clips, and profile pages are not supported.",
+    "application.error.unsupportedVideoUrl": "Please paste a supported YouTube, Twitch, or Kick video link.",
 
     "howItWorks.heading": "How It Works?",
     "examples.heading": "Examples",
