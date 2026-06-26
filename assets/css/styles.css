@@ -619,7 +619,8 @@ body {
     justify-content: center;
 }
 
-.option-icon i {
+.option-icon i,
+.option-icon svg {
     width: 20px;
     height: 20px;
 }
@@ -634,9 +635,14 @@ body {
     color: #FF0000;
 }
 
-.option-icon.storage {
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.3));
-    color: var(--primary);
+.option-icon.kick {
+    background: linear-gradient(135deg, rgba(83, 252, 24, 0.16), rgba(83, 252, 24, 0.34));
+    color: #19b500;
+}
+
+.kick-logo {
+    display: block;
+    fill: currentColor;
 }
 
 /* Video File Card */
