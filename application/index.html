@@ -152,6 +152,15 @@
                                         <span class="output-toggle-track" aria-hidden="true"></span>
                                         <span class="output-param-label" data-i18n="application.outputs.highlights.thumbnails">Создавать обложки</span>
                                     </label>
+
+                                    <label class="output-toggle output-toggle--with-description" for="highlight-internal-cuts">
+                                        <input id="highlight-internal-cuts" type="checkbox" data-output-option>
+                                        <span class="output-toggle-track" aria-hidden="true"></span>
+                                        <span class="output-param-copy">
+                                            <span class="output-param-label" data-i18n="application.outputs.highlights.internalCuts">Удалять заминки и отвлечения внутри хайлайта</span>
+                                            <span class="output-param-description" data-i18n="application.outputs.highlights.internalCuts.description">Тишина всегда удаляется</span>
+                                        </span>
+                                    </label>
                                 </div>
                             </div>
                         </div>
@@ -271,6 +280,7 @@
             var outputOptionInputs = Array.prototype.slice.call(document.querySelectorAll('[data-output-option]'));
             var highlightCountInput = document.getElementById('highlights-count');
             var highlightThumbnailsInput = document.getElementById('highlight-thumbnails');
+            var highlightInternalCutsInput = document.getElementById('highlight-internal-cuts');
             var timecodesAudiobookInput = document.getElementById('timecodes-audiobook');
             var autoEditThumbnailInput = document.getElementById('auto-edit-thumbnail');
             var autoEditTimecodesInput = document.getElementById('auto-edit-timecodes');
@@ -396,7 +406,8 @@
                     var highlightsThumbnailsNeeded = highlightThumbnailsInput.checked;
                     inputArgs.highlights = {
                         num_clips: getHighlightCount(),
-                        thumbnails_needed: highlightsThumbnailsNeeded
+                        thumbnails_needed: highlightsThumbnailsNeeded,
+                        allow_internal_cuts: highlightInternalCutsInput.checked
                     };
                 }
 

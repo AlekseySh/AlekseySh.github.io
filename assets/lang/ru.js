@@ -91,6 +91,8 @@ window.__translations['ru'] = {
     "application.outputs.highlights.description": "Получите короткие клипы из самых интересных моментов",
     "application.outputs.highlights.count": "Количество хайлайтов",
     "application.outputs.highlights.thumbnails": "Создавать обложки",
+    "application.outputs.highlights.internalCuts": "Удалять заминки и отвлечения внутри хайлайта",
+    "application.outputs.highlights.internalCuts.description": "Тишина всегда удаляется",
     "application.outputs.autoEdit.title": "Автомонтаж",
     "application.outputs.autoEdit.description": "Получите укороченное видео",
     "application.outputs.autoEdit.thumbnail": "Создать обложку",

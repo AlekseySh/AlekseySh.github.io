@@ -91,6 +91,8 @@ window.__translations['en'] = {
     "application.outputs.highlights.description": "Get short clips of the most interesting parts",
     "application.outputs.highlights.count": "Number of highlights",
     "application.outputs.highlights.thumbnails": "Create thumbnails",
+    "application.outputs.highlights.internalCuts": "Remove distractions inside highlights",
+    "application.outputs.highlights.internalCuts.description": "Silence is always removed",
     "application.outputs.autoEdit.title": "Auto-edit",
     "application.outputs.autoEdit.description": "Get a shortened video",
     "application.outputs.autoEdit.thumbnail": "Thumbnail for video",

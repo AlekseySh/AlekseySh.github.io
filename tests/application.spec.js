@@ -496,6 +496,11 @@ test.describe('application page request form', () => {
 
     await expect(page.locator('[data-output-panel="auto-edit"] label[for="auto-edit-audiobook"] .output-param-label')).toHaveText('Make audiobook from chapters');
     await expect(page.locator('[data-output-panel="auto-edit"] label[for="auto-edit-audiobook"] .output-param-description')).toHaveText('Get folder of .mp3 files');
+
+    await chooseOutput(page, 'highlights');
+
+    await expect(page.locator('[data-output-panel="highlights"] label[for="highlight-internal-cuts"] .output-param-label')).toHaveText('Remove distractions inside highlights');
+    await expect(page.locator('[data-output-panel="highlights"] label[for="highlight-internal-cuts"] .output-param-description')).toHaveText('Silence is always removed');
   });
 
   test('opens the author photos example link without filling the input', async ({ page }) => {
@@ -635,6 +640,13 @@ test.describe('application page request form', () => {
     await expect(page.locator('#highlights-count')).toHaveValue('5');
     await expect(page.locator('#highlight-thumbnails')).toBeEnabled();
     await expect(page.locator('#highlight-thumbnails')).not.toBeChecked();
+    await expect(page.locator('#highlight-internal-cuts')).toBeEnabled();
+    await expect(page.locator('#highlight-internal-cuts')).not.toBeChecked();
+    await expect(page.locator('[data-output-panel="highlights"] .output-toggle')).toHaveCount(2);
+    await expect(page.locator('[data-output-panel="highlights"] .output-toggle').nth(0)).toHaveAttribute('for', 'highlight-thumbnails');
+    await expect(page.locator('[data-output-panel="highlights"] .output-toggle').nth(1)).toHaveAttribute('for', 'highlight-internal-cuts');
+    await expect(page.locator('label[for="highlight-internal-cuts"] .output-param-label')).toHaveText('Удалять заминки и отвлечения внутри хайлайта');
+    await expect(page.locator('label[for="highlight-internal-cuts"] .output-param-description')).toHaveText('Тишина всегда удаляется');
     await page.locator('label[for="highlight-thumbnails"]').click();
     await expect(page.locator('#highlight-thumbnails')).not.toBeChecked();
     await expect(page.locator('#author-photos-warning')).toHaveText('Вставьте ссылку на фото авторов, чтобы создать обложки.');
@@ -813,7 +825,39 @@ test.describe('application page request form', () => {
       },
       highlights: {
         num_clips: 5,
-        thumbnails_needed: false
+        thumbnails_needed: false,
+        allow_internal_cuts: false
+      }
+    });
+    expectOnlyOutputArgs(inputs, ['highlights']);
+  });
+
+  test('submits highlights internal cuts when selected', async ({ page }) => {
+    const requests = await mockTimecodesEndpoint(page, (route) => fulfillJson(route, 200, { ok: true }));
+
+    await openApplicationPage(page);
+    await fillValidRequest(page);
+    await chooseOutput(page, 'highlights');
+    await page.locator('label[for="highlight-internal-cuts"]').click();
+    await expect(page.locator('#highlight-internal-cuts')).toBeChecked();
+
+    await clickSubmit(page);
+
+    await expect(page.locator('.request-send-button')).toContainText('Ваш запрос отправлен');
+    expect(requests).toHaveLength(1);
+
+    const inputs = getInputsFromRequest(requests[0]);
+    expect(inputs).toEqual({
+      user_inputs: {
+        video_path: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        language_code: 'ru',
+        author_photo_dirs: null,
+        detect_speakers: 'TRUE'
+      },
+      highlights: {
+        num_clips: 5,
+        thumbnails_needed: false,
+        allow_internal_cuts: true
       }
     });
     expectOnlyOutputArgs(inputs, ['highlights']);
@@ -854,7 +898,8 @@ test.describe('application page request form', () => {
       },
       highlights: {
         num_clips: 5,
-        thumbnails_needed: true
+        thumbnails_needed: true,
+        allow_internal_cuts: false
       },
       auto_edit: {
         thumbnail_needed: true,
