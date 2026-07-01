@@ -49,7 +49,59 @@ function readCanonicalizeVideoUrl(lang = 'en') {
   return context.window.cuttoVideoUrls.canonicalizeVideoUrl;
 }
 
+function readSiteVersion() {
+  const siteVersionPath = path.join(repoRoot, 'assets', 'site-version.js');
+  const context = { window: {} };
+
+  vm.runInNewContext(fs.readFileSync(siteVersionPath, 'utf8'), context, {
+    filename: siteVersionPath
+  });
+
+  return context.window.__cuttoLatestSiteVersion;
+}
+
+function readHtml(relativePath) {
+  return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+}
+
+function extractAttributes(html, tagName, attributeName) {
+  const pattern = new RegExp(`^\\s*<${tagName}\\b[^>]*\\s${attributeName}="([^"]+)"`, 'gim');
+
+  return Array.from(html.matchAll(pattern), (match) => match[1]);
+}
+
+function extractInlineScripts(html) {
+  const pattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+
+  return Array.from(html.matchAll(pattern), (match) => match[1]);
+}
+
+function getVersionRedirectUrl(html, href, latestVersion) {
+  const redirectScript = extractInlineScripts(html)
+    .find((script) => script.includes('window.__cuttoLatestSiteVersion'));
+  let redirectedUrl = null;
+  const context = {
+    URL,
+    window: {
+      __cuttoSiteVersion: 'stale-site-version',
+      __cuttoLatestSiteVersion: latestVersion,
+      location: {
+        href,
+        protocol: new URL(href).protocol,
+        replace(url) {
+          redirectedUrl = url;
+        }
+      }
+    }
+  };
+
+  vm.runInNewContext(redirectScript, context);
+
+  return redirectedUrl;
+}
+
 const timecodesEndpoint = readTimecodesEndpoint();
+const siteVersion = readSiteVersion();
 const translations = {
   en: readTranslations('en'),
   ru: readTranslations('ru')
@@ -119,6 +171,18 @@ function getInputsFromRequest(request) {
   return JSON.parse(parseJsonPost(request).inputs_json);
 }
 
+function getMutableLocalAssetUrls(html, baseUrl) {
+  const scriptUrls = extractAttributes(html, 'script', 'src');
+  const styleUrls = extractAttributes(html, 'link', 'href');
+
+  return [...scriptUrls, ...styleUrls].filter((rawUrl) => {
+    const url = new URL(rawUrl, baseUrl);
+
+    return url.origin === 'https://usecutto.app'
+      && (url.pathname.endsWith('.js') || url.pathname.endsWith('.css'));
+  });
+}
+
 function expectOnlyOutputArgs(inputs, expectedKeys) {
   for (const key of outputArgKeys) {
     if (expectedKeys.includes(key)) {
@@ -128,6 +192,56 @@ function expectOnlyOutputArgs(inputs, expectedKeys) {
     }
   }
 }
+
+test.describe('static cache busting', () => {
+  test('pins mutable local assets and page links to the current site version', async () => {
+    const pages = [
+      {
+        relativePath: 'index.html',
+        baseUrl: 'https://usecutto.app/index.html',
+        versionPath: 'assets/site-version.js'
+      },
+      {
+        relativePath: path.join('application', 'index.html'),
+        baseUrl: 'https://usecutto.app/application/index.html',
+        versionPath: '../assets/site-version.js'
+      }
+    ];
+
+    for (const pageInfo of pages) {
+      const html = readHtml(pageInfo.relativePath);
+      const assetUrls = getMutableLocalAssetUrls(html, pageInfo.baseUrl);
+
+      expect(html).toContain(`window.__cuttoSiteVersion = '${siteVersion}'`);
+      expect(html).toContain(`data-version-path="${pageInfo.versionPath}"`);
+      expect(html).toContain('http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"');
+      expect(assetUrls.length).toBeGreaterThan(0);
+      expect(getVersionRedirectUrl(html, pageInfo.baseUrl, 'next-site-version')).toBe(`${pageInfo.baseUrl}?v=next-site-version`);
+      expect(getVersionRedirectUrl(html, `${pageInfo.baseUrl}?v=next-site-version`, 'next-site-version')).toBeNull();
+
+      for (const rawUrl of assetUrls) {
+        const url = new URL(rawUrl, pageInfo.baseUrl);
+
+        expect(url.searchParams.get('v')).toBe(siteVersion);
+      }
+    }
+
+    const indexHtml = readHtml('index.html');
+    const applicationLinks = extractAttributes(indexHtml, 'a', 'href')
+      .filter((href) => new URL(href, 'https://usecutto.app/index.html').pathname === '/application/index.html');
+
+    expect(applicationLinks).toHaveLength(2);
+    for (const href of applicationLinks) {
+      expect(new URL(href, 'https://usecutto.app/index.html').searchParams.get('v')).toBe(siteVersion);
+    }
+
+    const applicationHtml = readHtml(path.join('application', 'index.html'));
+    const backLink = extractAttributes(applicationHtml, 'a', 'href')
+      .find((href) => new URL(href, 'https://usecutto.app/application/index.html').pathname === '/index.html');
+
+    expect(new URL(backLink, 'https://usecutto.app/application/index.html').searchParams.get('v')).toBe(siteVersion);
+  });
+});
 
 test.describe('landing page language switcher and examples', () => {
   test('shows the switcher and localizes Russian example projects', async ({ page }) => {
